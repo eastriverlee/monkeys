@@ -201,6 +201,13 @@ var usage: String {
       \(outputStyle("monkeys pack shared --only @test @production SENTRY_DSN", .argument))
       \(outputStyle("monkeys unpack a", .argument))
 
+    A file git leaves out, a certificate or a local config, is a ./ line in
+    the same file, under the profile that needs it. pack carries it whole and
+    refuses one git tracks; unpack writes it back beside \(projectFileName), and
+    asks before replacing one that differs:
+
+      \(outputStyle("./certs/production.p12", .argument))
+
     A project that still has .env files moves them in with one command. eat
     asks, key by key, whether each one is a secret for the vault or a public
     value for .monkeys, writes the file, and deletes the .env files once

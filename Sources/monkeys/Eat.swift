@@ -34,7 +34,7 @@ private struct Kept {
     let reason: String
 }
 
-private func isDotenvName(_ name: String) -> Bool {
+func isDotenvName(_ name: String) -> Bool {
     guard name.hasPrefix(dotenvName) else { return false }
     let suffix = name.dropFirst(dotenvName.count)
     if suffix.isEmpty { return true }

@@ -50,9 +50,11 @@ struct ProfileBundle {
     let namespace: String?
     let blocks: [BundleBlock]
     let values: [ValueBlock]
+    let files: [FileBlock]
 }
 
 private let valuesMarker = "values"
+private let filesMarker = "files"
 
 func bundlePath(_ argument: String) -> String {
     argument.hasSuffix(bundleSuffix) ? argument : argument + bundleSuffix
@@ -117,22 +119,50 @@ private func serializedValues(_ block: ValueBlock, in namespace: String?) -> [St
     return ["@" + written.joined(separator: ",")] + block.entries.map { $0.key + "=" + Data($0.value.utf8).base64EncodedString() }
 }
 
-private func serialized(_ bundle: ProfileBundle) -> Data {
+private func serializedFiles(_ block: FileBlock, in namespace: String?) -> [String] {
+    let written = block.profiles.map { shortened($0, in: namespace) }
+    return ["@" + written.joined(separator: ",")] + block.files.map { $0.contents.base64EncodedString() + " " + $0.path }
+}
+
+func serialized(_ bundle: ProfileBundle) -> Data {
     let header = bundle.namespace.map { ["+" + $0] } ?? []
     let secrets = bundle.blocks.flatMap { serializedBlock($0, in: bundle.namespace) }
     let values = bundle.values.isEmpty ? [] : [valuesMarker] + bundle.values.flatMap { serializedValues($0, in: bundle.namespace) }
-    return Data((header + secrets + values).joined(separator: "\n").utf8)
+    let files = bundle.files.isEmpty ? [] : [filesMarker] + bundle.files.flatMap { serializedFiles($0, in: bundle.namespace) }
+    return Data((header + secrets + values + files).joined(separator: "\n").utf8)
+}
+
+private func bundleProfiles(_ line: Substring, namespace: String?) throws -> [String] {
+    let profiles = line.dropFirst().split(separator: ",").map(String.init)
+    guard !profiles.isEmpty, profiles.allSatisfy(isValidProfileName) else {
+        throw StoreFailure.bundleFailed("the bundle carries no profile")
+    }
+    return profiles.map { prefixed($0, with: namespace) }
+}
+
+private func deserializedFiles(_ lines: [Substring], namespace: String?) throws -> [FileBlock] {
+    var blocks: [FileBlock] = []
+    for line in lines {
+        if line.hasPrefix("@") {
+            blocks.append(FileBlock(profiles: try bundleProfiles(line, namespace: namespace), files: []))
+            continue
+        }
+        let parts = line.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let current = blocks.popLast(), parts.count == 2,
+              let contents = Data(base64Encoded: String(parts[0])) else {
+            throw StoreFailure.bundleFailed("a line in the bundle is not a file")
+        }
+        let file = PackedFile(path: String(parts[1]), contents: contents)
+        blocks.append(FileBlock(profiles: current.profiles, files: current.files + [file]))
+    }
+    return blocks
 }
 
 private func deserializedValues(_ lines: [Substring], namespace: String?) throws -> [ValueBlock] {
     var blocks: [ValueBlock] = []
     for line in lines {
         if line.hasPrefix("@") {
-            let profiles = line.dropFirst().split(separator: ",").map(String.init)
-            guard !profiles.isEmpty, profiles.allSatisfy(isValidProfileName) else {
-                throw StoreFailure.bundleFailed("the bundle carries no profile")
-            }
-            blocks.append(ValueBlock(profiles: profiles.map { prefixed($0, with: namespace) }, entries: []))
+            blocks.append(ValueBlock(profiles: try bundleProfiles(line, namespace: namespace), entries: []))
             continue
         }
         let parts = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
@@ -146,10 +176,15 @@ private func deserializedValues(_ lines: [Substring], namespace: String?) throws
     return blocks
 }
 
-private func deserialized(_ plaintext: Data) throws -> ProfileBundle {
+func deserialized(_ plaintext: Data) throws -> ProfileBundle {
     var namespace: String?
     var blocks: [BundleBlock] = []
     var lines = String(decoding: plaintext, as: UTF8.self).split(separator: "\n")[...]
+    var fileLines: [Substring] = []
+    if let marker = lines.firstIndex(where: { $0 == filesMarker }) {
+        fileLines = Array(lines[(marker + 1)...])
+        lines = lines[..<marker]
+    }
     var valueLines: [Substring] = []
     if let marker = lines.firstIndex(where: { $0 == valuesMarker }) {
         valueLines = Array(lines[(marker + 1)...])
@@ -185,7 +220,10 @@ private func deserialized(_ plaintext: Data) throws -> ProfileBundle {
         blocks.append(BundleBlock(profiles: current.profiles, entries: current.entries + [entry]))
     }
     guard !blocks.isEmpty else { throw StoreFailure.bundleFailed("the bundle carries no profile") }
-    return ProfileBundle(namespace: namespace, blocks: blocks, values: try deserializedValues(valueLines, namespace: namespace))
+    return ProfileBundle(
+        namespace: namespace, blocks: blocks,
+        values: try deserializedValues(valueLines, namespace: namespace),
+        files: try deserializedFiles(fileLines, namespace: namespace))
 }
 
 /// Generated and put on the clipboard where there is one, since the passphrase is the

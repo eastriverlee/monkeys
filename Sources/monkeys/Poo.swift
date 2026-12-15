@@ -106,10 +106,6 @@ private func refusesToOverwrite(_ path: String) throws -> Bool {
     return !(try String(contentsOfFile: path, encoding: .utf8)).hasPrefix(header)
 }
 
-private func counted(_ count: Int, _ word: String) -> String {
-    "\(count) \(word)" + (count == 1 ? "" : "s")
-}
-
 private func written(_ lines: [String], to path: String) throws {
     try (lines + [""]).joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
 }

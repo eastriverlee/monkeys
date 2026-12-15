@@ -1,6 +1,6 @@
 struct DoctorReport {
     let lines: [String]
-    let hasMissingKeys: Bool
+    let isIncomplete: Bool
 }
 
 private func storedMark(_ isStored: Bool) -> String {
@@ -16,10 +16,13 @@ private func doctorProfileLines(_ profile: String, project: Project, stored: Set
     let values = project.values(for: profile).map { entry in
         "  " + storedMark(true) + " " + entry.key + outputStyle("=" + entry.value, .dim)
     }
+    let files = project.files(for: profile).map { path in
+        "  " + storedMark(hasFile(path, in: project.directory)) + " " + path
+    }
     let extraKeys = untracked.filter { $0.profile == profile }.map { entry in
         "  " + outputStyle("-", .dim) + " " + entry.key
     }
-    return [header] + keys + values + extraKeys
+    return [header] + keys + values + files + extraKeys
 }
 
 func doctorReport(in project: Project, stored: [String], isShort: Bool) -> DoctorReport {
@@ -27,15 +30,17 @@ func doctorReport(in project: Project, stored: [String], isShort: Bool) -> Docto
     let untracked = untrackedKeys(in: project, stored: stored)
     let extraProfiles = Set(untracked.map(\.profile)).subtracting(project.profiles).sorted()
     var lines: [String] = []
-    var hasMissingKeys = false
+    var isIncomplete = false
     for profile in project.profiles + extraProfiles {
-        let missing = project.keys(for: profile).filter { !names.contains(profile + "/" + $0) }
-        hasMissingKeys = hasMissingKeys || !missing.isEmpty
+        let missingKeys = project.keys(for: profile).filter { !names.contains(profile + "/" + $0) }
+        let missingFiles = project.files(for: profile).filter { !hasFile($0, in: project.directory) }
+        let missing = missingKeys + missingFiles
+        isIncomplete = isIncomplete || !missing.isEmpty
         if isShort {
             if !missing.isEmpty { lines.append("missing @\(project.shortName(profile)): " + missing.joined(separator: ",")) }
             continue
         }
         lines += doctorProfileLines(profile, project: project, stored: names, untracked: untracked)
     }
-    return DoctorReport(lines: lines, hasMissingKeys: hasMissingKeys)
+    return DoctorReport(lines: lines, isIncomplete: isIncomplete)
 }

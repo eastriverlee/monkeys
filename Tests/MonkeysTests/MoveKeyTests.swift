@@ -177,7 +177,7 @@ private struct MoveFixture {
     defer { try? fixture.remove() }
     let stored = ["example.test/TRACKED", "example.test/LEFTOVER", "example.old/OLD_KEY", "other.test/KEY"]
     let report = doctorReport(in: fixture.project, stored: stored, isShort: false)
-    #expect(report.hasMissingKeys)
+    #expect(report.isIncomplete)
     #expect(report.lines.contains { $0.contains("- LEFTOVER") })
     #expect(report.lines.contains { $0.contains("- OLD_KEY") })
     #expect(!report.lines.contains { $0.contains("other") })
@@ -193,6 +193,6 @@ private struct MoveFixture {
     let stored = ["example.test/PORT", "example.test/LEFTOVER"]
     #expect(untrackedKeys(in: fixture.project, stored: stored).map(\.key) == ["LEFTOVER"])
     let report = doctorReport(in: fixture.project, stored: stored, isShort: true)
-    #expect(!report.hasMissingKeys)
+    #expect(!report.isIncomplete)
     #expect(report.lines.isEmpty)
 }
