@@ -35,3 +35,7 @@ private func colorIsAllowed(on descriptor: Int32) -> Bool {
 
 let outputStyle = Painter(isEnabled: colorIsAllowed(on: STDOUT_FILENO))
 let messageStyle = Painter(isEnabled: colorIsAllowed(on: STDERR_FILENO))
+
+func counted(_ count: Int, _ word: String) -> String {
+    "\(count) \(word)" + (count == 1 ? "" : "s")
+}

@@ -446,6 +446,7 @@ PORT=80
 | `@test,production` | opens a block for one profile or several |
 | `DATABASE_URL` | a key whose secret is in the vault, for every profile of the block above it |
 | `PORT=80` | a key with its value set right here, kept in the file and never in the vault |
+| `./certs/production.p12` | a file git ignores, which a bundle carries for every profile of the block above it |
 | `# ...` | a comment |
 
 The first profile mentioned is the default. Three things are refused, with
@@ -472,6 +473,31 @@ PORT=80
 
 For one profile a key is a secret or a value, never both; the second line is
 a duplicate and is refused.
+
+### Files
+
+A line that starts with `./` is a file the project needs and git leaves out:
+a signing certificate, a key a tool reads from disk, a local config. It
+belongs to every profile of the block above it, and the path is read from the
+directory `.monkeys` sits in:
+
+```monkeys
++foo
+@test
+DATABASE_URL
+./certs/development.p12
+@production
+./certs/production.p12
+```
+
+The file stays where it is, on disk and out of the vault. The line is what
+makes [`pack`](#pack) carry it, [`unpack`](#unpack) write it back, and
+[`doctor`](#doctor) say when a checkout lacks it. A tool that wants the path in
+a variable gets it from a value line, `SIGNING_CERTIFICATE=certs/production.p12`,
+which `run` passes along as written.
+
+A path with an empty, `.` or `..` part is refused, and so is a dotenv file:
+`.env` and its kind belong to [`eat`](#eat), which moves them into the vault.
 
 ### Where it is looked for
 
@@ -1307,6 +1333,15 @@ message counts them:
 > wrote /tmp/a.monsecrets: +foo @test, 2 secrets, 2 values
 > ```
 
+The [files](#files) the packed profiles list ride along whole, byte for byte.
+Each one has to be there and be one git ignores. A file git tracks is already
+in every clone, so `pack` refuses it rather than carry a second copy, and a
+missing one stops it the way a missing secret does:
+
+> ```
+> wrote /tmp/a.monsecrets: +foo @test @production, 1 secret, 2 files
+> ```
+
 One bundle carries one project. The file is safe to send over whatever you
 already use; the passphrase goes another way.
 
@@ -1462,6 +1497,23 @@ has:
 > remembered foo.test/DATABASE_URL, foo.test/STRIPE_SECRET_KEY
 > removed /tmp/a.monsecrets
 > ```
+
+A bundle that carries files writes each one back to its path beside
+`.monkeys`, readable only by you, and adds the lines that list them the same
+way:
+
+> ```
+> wrote .monkeys: +foo @test @production, 1 key
+> wrote .monkeys: 2 files
+> remembered foo.test/DATABASE_URL
+> wrote ./certs/development.p12, ./certs/production.p12
+> removed /tmp/a.monsecrets
+> ```
+
+A file already there with the same contents is left alone. One that differs is
+replaced only when you say so, and saying no writes nothing at all, so the
+bundle stays for another try. A path that would land outside the directory,
+through `..` or a link, is refused before anything is written.
 
 The passphrase is read from standard input when it is not a terminal.
 
@@ -1930,6 +1982,14 @@ monkeys doctor
 >   ✓ DATABASE_URL
 >   ✗ STRIPE_SECRET_KEY
 >   ✗ SENTRY_DSN
+> ```
+
+A [file](#files) counts as present when it is there, and is shown by its path:
+
+> ```
+> @production
+>   ✓ SENTRY_DSN
+>   ✗ ./certs/production.p12
 > ```
 
 A value line counts as present and is shown with its value:

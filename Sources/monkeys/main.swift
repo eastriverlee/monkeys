@@ -510,15 +510,24 @@ func runPack(_ arguments: [String]) throws {
             + ", where a commit can take it. go ahead?")
     let namespace = project?.namespace
     let values = packedValues(project, for: filled.flatMap(\.profiles))
-    let origin = try writeBundle(ProfileBundle(namespace: namespace, blocks: filled, values: values), to: path, asking: asks)
-    let count = filled.reduce(0) { $0 + $1.entries.count * $1.profiles.count }
-    let valueCount = values.reduce(0) { $0 + $1.entries.count * $1.profiles.count }
-    let valuesNote = valueCount == 0 ? "" : ", \(valueCount) value\(valueCount == 1 ? "" : "s")"
-    printToStandardError(messageStyle("wrote", .good) + " " + messageStyle(abbreviatingHome(path), .bold) + ": \(blockLines(filled.map(\.profiles), in: namespace)), \(count) secret\(count == 1 ? "" : "s")\(valuesNote)")
+    let files = try packedFiles(project, for: filled.flatMap(\.profiles))
+    let bundle = ProfileBundle(namespace: namespace, blocks: filled, values: values, files: files)
+    let origin = try writeBundle(bundle, to: path, asking: asks)
+    printToStandardError(messageStyle("wrote", .good) + " " + messageStyle(abbreviatingHome(path), .bold) + ": " + packedSummary(bundle))
     if origin == .clipboard {
         printToStandardError(messageStyle("copied", .good) + " its passphrase to your clipboard; send that the other way")
     }
     if opens { revealInFileManager(path) }
+}
+
+private func packedSummary(_ bundle: ProfileBundle) -> String {
+    let secretCount = bundle.blocks.reduce(0) { $0 + $1.entries.count * $1.profiles.count }
+    let valueCount = bundle.values.reduce(0) { $0 + $1.entries.count * $1.profiles.count }
+    let fileCount = Set(bundle.files.flatMap(\.files).map(\.path)).count
+    var parts = [blockLines(bundle.blocks.map(\.profiles), in: bundle.namespace), counted(secretCount, "secret")]
+    if valueCount > 0 { parts.append(counted(valueCount, "value")) }
+    if fileCount > 0 { parts.append(counted(fileCount, "file")) }
+    return parts.joined(separator: ", ")
 }
 
 private func packedValues(_ project: Project?, for profiles: [String]) -> [ValueBlock] {
@@ -692,7 +701,7 @@ func runDoctor(_ arguments: [String]) throws {
     }
     let report = doctorReport(in: project, stored: try secretStore.storedKeys(), isShort: isShort)
     for line in report.lines { print(line) }
-    if report.hasMissingKeys { exit(1) }
+    if report.isIncomplete { exit(1) }
 }
 
 func runUnpack(_ arguments: [String]) throws {
@@ -704,8 +713,10 @@ func runUnpack(_ arguments: [String]) throws {
     let destination = try unpackDestination(positional.dropFirst().first)
     let path = bundlePath(name)
     let bundle = try readBundle(from: path)
+    let fileWrites = try plannedFileWrites(bundle.files, in: destination)
     try reconcileProjectFile(namespace: bundle.namespace, bundle.blocks.map { Block(profiles: $0.profiles, keys: $0.entries.map(\.name)) }, in: destination)
     try reconcileValueLines(bundle.values, in: destination)
+    try reconcileFileLines(bundle.files, in: destination)
     for block in bundle.blocks {
         var stored: [String] = []
         for entry in block.entries {
@@ -718,6 +729,7 @@ func runUnpack(_ arguments: [String]) throws {
         guard !stored.isEmpty else { continue }
         printToStandardError(messageStyle("remembered", .good) + " " + stored.map { messageStyle($0, .bold) }.joined(separator: ", "))
     }
+    try writeUnpackedFiles(fileWrites)
     guard !keepsBundle else { return }
     guard unlink(path) == 0 else {
         printToStandardError(messageStyle("kept", .bad) + " \(abbreviatingHome(path)): \(String(cString: strerror(errno)))")

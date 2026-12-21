@@ -119,6 +119,19 @@ func writeKey(_ key: String, profile: String, in project: Project) throws {
     try writeLines(withKeys(lines, [profile], [key], project.namespace), to: try project.writablePath())
 }
 
+struct FileLine {
+    let profiles: [String]
+    let path: String
+}
+
+func writeFileLines(_ additions: [FileLine], in project: Project) throws {
+    var lines = try fileLines(at: try project.writablePath())
+    for addition in additions {
+        lines = withKeys(lines, addition.profiles, [addition.path], project.namespace)
+    }
+    try writeLines(lines, to: try project.writablePath())
+}
+
 func writeBlocks(_ blocks: [Block], in project: Project) throws {
     var lines = try fileLines(at: try project.writablePath())
     for block in blocks {

@@ -17,6 +17,7 @@ struct Block {
     let profiles: [String]
     let keys: [String]
     var values: [ValueEntry] = []
+    var files: [String] = []
 }
 
 func prefixed(_ profile: String, with namespace: String?) -> String {
@@ -56,6 +57,10 @@ struct Project {
 
     func values(for profile: String) -> [ValueEntry] {
         blocks.filter { $0.profiles.contains(profile) }.flatMap(\.values)
+    }
+
+    func files(for profile: String) -> [String] {
+        blocks.filter { $0.profiles.contains(profile) }.flatMap(\.files)
     }
 
     func value(of key: String, for profile: String) -> String? {
@@ -238,7 +243,7 @@ private func rejectingDuplicates(_ blocks: [Block], in shown: String, namespace:
     var seen: [String: Set<String>] = [:]
     for block in blocks {
         for profile in block.profiles {
-            for name in block.keys + block.values.map(\.key) {
+            for name in block.keys + block.values.map(\.key) + block.files {
                 guard seen[profile, default: []].insert(name).inserted else {
                     throw StoreFailure.badProjectFile(shown, "\(name) is listed twice for @\(shortened(profile, in: namespace))")
                 }
@@ -258,10 +263,12 @@ func parseProject(contents: String, shown: String, directory: String) throws -> 
     var profiles: [String]?
     var keys: [String] = []
     var values: [ValueEntry] = []
+    var files: [String] = []
     func closeBlock() {
-        if let open = profiles { blocks.append(Block(profiles: open, keys: keys, values: values)) }
+        if let open = profiles { blocks.append(Block(profiles: open, keys: keys, values: values, files: files)) }
         keys = []
         values = []
+        files = []
     }
     for rawLine in contents.split(separator: "\n", omittingEmptySubsequences: false) {
         let line = rawLine.trimmingCharacters(in: .whitespaces)
@@ -285,12 +292,17 @@ func parseProject(contents: String, shown: String, directory: String) throws -> 
         guard profiles != nil else {
             throw StoreFailure.badProjectFile(shown, "\(line) comes before any @profile line; a project's keys live in a named profile")
         }
+        if line.hasPrefix(filePathPrefix) {
+            if let problem = filePathProblem(line) { throw StoreFailure.badProjectFile(shown, problem) }
+            files.append(line)
+            continue
+        }
         if let entry = splitValueLine(line) {
             values.append(entry)
             continue
         }
         guard isValidKey(line) else {
-            throw StoreFailure.badProjectFile(shown, "\(line) is not a key (an environment variable name), nor KEY=value")
+            throw StoreFailure.badProjectFile(shown, "\(line) is not a key (an environment variable name), nor KEY=value, nor ./file")
         }
         keys.append(line)
     }
