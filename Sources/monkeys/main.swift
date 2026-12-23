@@ -92,13 +92,18 @@ func writeToClipboard(_ text: String) throws {
     input.fileHandleForWriting.closeFile()
     process.waitUntilExit()
     guard process.terminationStatus == 0 else {
-        throw StoreFailure.bundleFailed("\(writer[0]) failed to take the passphrase")
+        throw StoreFailure.bundleFailed("\(writer[0]) failed to write the clipboard")
     }
 }
 
 private func executable(named name: String) -> String? {
     let directories = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":")
     return directories.lazy.map { $0 + "/" + name }.first { FileManager.default.isExecutableFile(atPath: $0) }
+}
+
+private func emptyClipboard() throws {
+    try writeToClipboard("")
+    printToStandardError(messageStyle("emptied", .good) + " your clipboard")
 }
 
 func readSecretFromClipboard() throws -> String {
@@ -214,6 +219,7 @@ func runSet(_ arguments: [String]) throws {
     if scope.project == nil, let made = try makingProjectFile(chosen) { scope = made }
     try secretStore.store(value, forName: scope.storedName(name))
     printToStandardError(messageStyle("remembered", .good) + " " + messageStyle(scope.storedName(name), .bold))
+    if readsClipboard { try emptyClipboard() }
     try listKey(name, in: scope)
     printHintToTerminal(messageStyle("give it to a command with:", .dim))
     printHintToTerminal("  " + messageStyle(spendHint(scope, name), .argument))

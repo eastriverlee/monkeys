@@ -712,7 +712,9 @@ monkeys remember OPENROUTER_API_KEY
 
 `--clipboard` takes the secret from the clipboard instead, through whichever
 tool the desktop has, `pbpaste`, `wl-paste`, `xclip` or `xsel`, so a key
-copied from a provider's console goes straight in:
+copied from a provider's console goes straight in. Once the secret is in the
+vault, monkeys empties the clipboard, so nothing that reads it later, an agent
+included, finds the secret there:
 
 ```sh
 monkeys remember GITHUB_TOKEN --clipboard
@@ -720,6 +722,7 @@ monkeys remember GITHUB_TOKEN --clipboard
 
 > ```
 > remembered GITHUB_TOKEN
+> emptied your clipboard
 > give it to a command with:
 >   monkeys run GITHUB_TOKEN <command>
 > ```
