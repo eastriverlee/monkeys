@@ -101,8 +101,11 @@ private func executable(named name: String) -> String? {
     return directories.lazy.map { $0 + "/" + name }.first { FileManager.default.isExecutableFile(atPath: $0) }
 }
 
-private func emptyClipboard() throws {
-    try writeToClipboard("")
+private func emptyClipboard() {
+    guard (try? writeToClipboard("")) != nil else {
+        printToStandardError(messageStyle("could not empty", .bad) + " your clipboard; the secret is still on it")
+        return
+    }
     printToStandardError(messageStyle("emptied", .good) + " your clipboard")
 }
 
@@ -219,8 +222,8 @@ func runSet(_ arguments: [String]) throws {
     if scope.project == nil, let made = try makingProjectFile(chosen) { scope = made }
     try secretStore.store(value, forName: scope.storedName(name))
     printToStandardError(messageStyle("remembered", .good) + " " + messageStyle(scope.storedName(name), .bold))
-    if readsClipboard { try emptyClipboard() }
     try listKey(name, in: scope)
+    if readsClipboard { emptyClipboard() }
     printHintToTerminal(messageStyle("give it to a command with:", .dim))
     printHintToTerminal("  " + messageStyle(spendHint(scope, name), .argument))
 }
