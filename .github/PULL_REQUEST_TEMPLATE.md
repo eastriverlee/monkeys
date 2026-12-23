@@ -20,4 +20,4 @@
 - [ ] `monkeys help` still fits in 78 columns
 - [ ] `DOCS.md` shows the new form and its actual output
 - [ ] `README.md`, `SKILL.md` and the landing page say the same thing where they mention it
-- [ ] The version is bumped in `plugins/monkeys/plugin.json`, its `.claude-plugin/plugin.json`, and the two marketplace files under `.claude-plugin/` and `.agents/plugins/`
+- [ ] The version is bumped in `plugins/monkeys/plugin.json` and its `.claude-plugin/plugin.json`

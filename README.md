@@ -181,8 +181,9 @@ use it. The plugin adds the skill, which is what makes the agent reach for
 `monkeys` on its own instead of asking you to paste a secret.
 
 `plugins/monkeys` is an [Agent Plugins](https://agent-plugins.org) package
-around an [Agent Skills](https://agentskills.io) skill, and this repository is
-a marketplace for it in the two clients that have one:
+around an [Agent Skills](https://agentskills.io) skill. It is listed in the
+[13e7 marketplace](https://github.com/onethreeeseven/plugins) for the two
+clients that have one:
 
 ```tree
 plugins/monkeys/
@@ -193,8 +194,8 @@ plugins/monkeys/
 ### Claude Code
 
 ```sh
-claude plugin marketplace add eastriverlee/monkeys
-claude plugin install monkeys@eastriverlee
+claude plugin marketplace add onethreeeseven/plugins
+claude plugin install monkeys@13e7
 ```
 
 `/monkeys:install` then fetches the binary, and a session that starts without
@@ -203,8 +204,8 @@ one says so.
 ### Codex
 
 ```sh
-codex plugin marketplace add eastriverlee/monkeys
-codex plugin add monkeys@eastriverlee
+codex plugin marketplace add onethreeeseven/plugins
+codex plugin add monkeys@13e7
 ```
 
 Codex does not fetch the binary, so install that first.
