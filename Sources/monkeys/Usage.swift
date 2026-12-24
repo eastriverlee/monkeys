@@ -33,7 +33,7 @@ let commandSummaries = [
                    summary: "the same, with every remembered secret"),
     CommandSummary(verb: "run", arguments: "<command>",
                    summary: "the same, keys read from .monkeys"),
-    CommandSummary(verb: "pack", arguments: "[name] [--path DIR] [--only ...]",
+    CommandSummary(verb: "pack", arguments: "[name] [--path DIR] [--ask] [--only ...]",
                    summary: "one encrypted file of the profiles"),
     CommandSummary(verb: "unpack", arguments: "<name> [dir] [--keep]",
                    summary: "remember its secrets, write its .monkeys"),
@@ -184,9 +184,9 @@ var usage: String {
     keys with no @ before them come from the default profile, the first
     the file mentions. The bundle keeps that shape, project and all, and
     unpack writes it back as the project file. It goes to /tmp/a.monsecrets,
-    outside any repository; a path before --only puts it elsewhere, into a
-    directory you name or at a file you name, and --open reveals it in your
-    file manager, ready to drag.
+    outside any repository; --path puts it in a directory you name, a name
+    before --only calls it something else, and --open reveals it in your file
+    manager, ready to drag.
     pack draws a passphrase and puts it on your clipboard, or asks for one
     with --ask; unpack asks for it, remembers the secrets,
     writes the keys into .monkeys at the root of the git checkout you are
@@ -194,7 +194,7 @@ var usage: String {
     the bundle, since it has done its job; --keep leaves it:
 
       \(outputStyle("monkeys pack", .argument))                   /tmp/a.monsecrets
-      \(outputStyle("monkeys pack ~/Desktop", .argument))         a.monsecrets, there
+      \(outputStyle("monkeys pack --path ~/Desktop", .argument))  a.monsecrets, there
       \(outputStyle("monkeys pack --only @test", .argument))      the same, one profile
       \(outputStyle("monkeys pack --only OPENROUTER_API_KEY", .argument))
       \(outputStyle("monkeys pack --only @test,production DATABASE_URL", .argument))

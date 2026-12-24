@@ -1,4 +1,4 @@
-import { Renderer } from '@takumi-rs/core';
+import { Renderer, type Node } from '@takumi-rs/core';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -7,7 +7,7 @@ const repository = join(import.meta.dirname, '..', '..');
 const orange = '#e94100';
 const ink = '#17181c';
 
-const line = (parts: { text: string; color?: string; italic?: boolean }[]) => ({
+const line = (parts: { text: string; color?: string; italic?: boolean }[]): Node => ({
 	type: 'container',
 	style: { display: 'flex', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
 	children: parts.map((part) => ({
@@ -24,7 +24,7 @@ const line = (parts: { text: string; color?: string; italic?: boolean }[]) => ({
 	}))
 });
 
-const card = {
+const card: Node = {
 	type: 'container',
 	style: {
 		width: 1200,

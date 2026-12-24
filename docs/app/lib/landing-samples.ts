@@ -45,7 +45,8 @@ the word was [redacted SUPER_SECRET]`,
 monkeys run SUPER_SECRET sh -c '
   ${openDoor}
 '`,
-    output: `forgot SUPER_SECRET
+    output: `forget SUPER_SECRET, which nothing else holds. go ahead? [y/N] y
+forgot SUPER_SECRET
 monkeys: SUPER_SECRET is not remembered yet
 nothing happened. a human types the secret into:
   monkeys remember SUPER_SECRET

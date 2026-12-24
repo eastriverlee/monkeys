@@ -299,9 +299,22 @@ function writePage(path: string, title: string, text: string, { description, shi
 	titles.set(path, title);
 }
 
+function sectionAnchors(path: string) {
+	let inFence = false;
+	const anchors: string[] = [];
+	for (const line of readFileSync(join(content, `${path}.mdx`), 'utf8').split('\n')) {
+		if (line.startsWith('```')) inFence = !inFence;
+		if (!inFence && /^#{2,6} /.test(line)) anchors.push(githubAnchor(cleanTitle(line)));
+	}
+	return anchors;
+}
+
+const pageRoute = (path: string) => `${docsRoute}/${path === 'index' ? '' : path}`;
+
 /**
  * DOCS.md is one document on GitHub, where [drop](#drop) resolves; here each heading
- * is its own page, so the same anchor has to become that page's path.
+ * is its own page, so the same anchor has to become that page's path, and a
+ * heading inside a page becomes that page's path and the anchor.
  */
 function linkAcrossPages() {
 	const pageOf = new Map<string, string>();
@@ -310,13 +323,18 @@ function linkAcrossPages() {
 		const anchor = githubAnchor(titles.get(path) ?? '');
 		if (anchor && !pageOf.has(anchor)) pageOf.set(anchor, path);
 	}
+	const sectionOf = new Map<string, string>();
+	for (const path of written)
+		for (const anchor of sectionAnchors(path)) if (!sectionOf.has(anchor)) sectionOf.set(anchor, path);
 	for (const path of written) {
 		const file = join(content, `${path}.mdx`);
 		const before = readFileSync(file, 'utf8');
 		const after = before.replace(/\]\(#([a-z0-9-]+)\)/g, (whole, anchor: string) => {
-			const target = pageOf.get(anchor);
-			if (!target || target === path) return whole;
-			return `](${docsRoute}/${target === 'index' ? '' : target})`;
+			const page = pageOf.get(anchor);
+			if (page) return page === path ? whole : `](${pageRoute(page)})`;
+			const section = sectionOf.get(anchor);
+			if (!section || section === path) return whole;
+			return `](${pageRoute(section)}#${anchor})`;
 		});
 		if (after !== before) writeFileSync(file, after);
 	}
