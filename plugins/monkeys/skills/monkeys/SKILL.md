@@ -17,9 +17,9 @@ the Linux Secret Service, under the name of the environment variable that
 carries it. No command prints a remembered secret, and none should: one that
 reaches you is in this transcript for good, and a vault cannot take it back.
 
-If `monkeys` is not on `PATH`, say so and point at
-<https://github.com/eastriverlee/monkeys>. Do not work around it by asking for
-the secret yourself.
+If `monkeys` is not on `PATH`, say so: `/monkeys:install` installs it where
+the plugin is loaded, and `curl -fsSL https://monk3ys.dev/install | sh` does
+anywhere else. Do not work around it by asking for the secret yourself.
 
 ## Use a secret
 
@@ -67,6 +67,7 @@ key; it is the list.
 DATABASE_URL
 STRIPE_SECRET_KEY
 PORT=3000
+./certs/production.p12
 ```
 
 In that directory, or below it within the git checkout, `run` takes only the
@@ -78,6 +79,10 @@ secret, which `run` puts in the environment too:
 monkeys run ./hello.sh
 monkeys run @production ./deploy
 ```
+
+A `./` line is a file git ignores, a certificate or a local config, that the
+profile needs; `run` leaves it alone, and `pack` carries it whole to a
+teammate.
 
 A profile never falls back to the keys with no profile. A key missing in
 `@production` stays missing there even when a copy with no profile exists,
@@ -96,12 +101,15 @@ to, so ask a human to run it rather than editing the file around them:
 monkeys remember STRIPE_SECRET_KEY
 ```
 
+A person who has the secret copied can add `--clipboard`, which takes it from
+the clipboard and empties the clipboard once the secret is in the vault.
+
 When the code stops reading one, `monkeys drop STRIPE_SECRET_KEY` forgets the
 secret and removes the key from the file. It asks a person before it does,
 so that one is theirs to run as well.
 
-Adding a profile is the one edit `remember` cannot make for you, since no
-command writes an `@` line. A new `@test` goes at the top, because the first
+Adding a profile is the one edit `remember` cannot make for you: it writes
+an `@` line only when it starts a file that does not exist yet. A new `@test` goes at the top, because the first
 profile is the one `run` takes when none is given and the default should be
 the harmless one; anything else goes after the profiles already there. Where
 the person says it goes wins.

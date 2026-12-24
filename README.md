@@ -112,6 +112,13 @@ on Debian and Ubuntu, `libsecret` on Fedora and Arch.
 
 ## Quickstart
 
+Try it in an empty directory outside any git checkout, where `run` takes the
+keys you name:
+
+```sh
+cd "$(mktemp -d)"
+```
+
 ### Remember it
 
 ```sh
@@ -158,6 +165,7 @@ monkeys run SUPER_SECRET sh -c '
 ```
 
 > ```
+> forget SUPER_SECRET, which nothing else holds. go ahead? [y/N] y
 > forgot SUPER_SECRET
 > monkeys: SUPER_SECRET is not remembered yet
 > nothing happened. a human types the secret into:
@@ -165,12 +173,15 @@ monkeys run SUPER_SECRET sh -c '
 > then try again.
 > ```
 
-Nothing ran at all: a missing secret stops `run` before the command starts,
-and the message says what to do, which is what an agent passes on.
+Nothing ran at all: a secret named on the line stops `run` before the command
+starts when it is missing, and the message says what to do, which is what an
+agent passes on.
 
-Inside a git checkout the first step also started a `.monkeys` and listed
-`SUPER_SECRET` in it, since that file is how a project says which keys it
-needs. `monkeys drop SUPER_SECRET` takes the key back out of it, and
+Inside a git checkout the first step would also have started a `.monkeys`
+and listed `SUPER_SECRET` in it, since that file is how a project says which
+keys it needs. There `run` takes only the command, `monkeys run sh -c '…'`,
+and a listed key that is missing lets the command run without it and names
+it. `monkeys drop SUPER_SECRET` takes the key back out of the file, and
 `monkeys poo` writes a `.env` of those keys with nothing after them, for a
 tool that wants the file to exist.
 
@@ -188,7 +199,13 @@ clients that have one:
 ```tree
 plugins/monkeys/
 ├── plugin.json
-└── skills/monkeys/SKILL.md
+├── .claude-plugin/
+│   ├── plugin.json
+│   ├── hooks.json
+│   └── commands/install.md
+└── skills/monkeys/
+    ├── SKILL.md
+    └── scripts/install.sh
 ```
 
 ### Claude Code

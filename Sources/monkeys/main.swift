@@ -335,7 +335,7 @@ private func publicValues(_ scope: Scope, given: [String]?) throws -> [ValueEntr
     return entries.filter { given.contains($0.key) }
 }
 
-private let packForm = "monkeys pack [name] [--path DIR] [--open] [--only [KEY[,KEY...]] [@profile[,profile...] [KEY[,KEY...]]]...]"
+private let packForm = "monkeys pack [name] [--path DIR] [--open] [--ask] [--only [KEY[,KEY...]] [@profile[,profile...] [KEY[,KEY...]]]...]"
 
 private let profileNeeded = "a bundle carries a profile: run this in a project with a \(projectFileName) file, or name one with --only @profile"
 

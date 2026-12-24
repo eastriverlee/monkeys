@@ -6,7 +6,7 @@
 
 The portable manifest is closed: only the fields the specification names may
 appear, and the name has a fixed grammar. Claude Code reads its own copy at
-.claude-plugin/plugin.json, so the fields both carry are compared here and a
+plugins/monkeys/.claude-plugin/plugin.json, so the fields both carry are compared here and a
 drift fails the check.
 """
 

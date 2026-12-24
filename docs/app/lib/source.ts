@@ -8,7 +8,11 @@ import { monkeysGrammar } from '../../../tools/monkeys-grammar';
 import { docsContentRoute, docsRoute } from './shared';
 
 const mdxOptions = applyMdxPreset({
-  rehypeCodeOptions: { langs: ['bash', monkeysGrammar] },
+  rehypeCodeOptions: {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    defaultColor: false,
+    langs: ['bash', monkeysGrammar],
+  },
 });
 
 export const docs = defineDocs({

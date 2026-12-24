@@ -15,7 +15,7 @@ check: build
 	python3 tools/check-plugin.py
 	python3 tools/check-release-notes.py
 	python3 tools/check-update.py .build/release/monkeys
-	claude plugin validate .
+	claude plugin validate plugins/monkeys
 
 picture: install
 	python3 tools/render-terminal-svg.py terminal.svg

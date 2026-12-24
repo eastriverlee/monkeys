@@ -129,7 +129,8 @@ prints.
 ### Where it goes
 
 A secret enters the vault through `remember`, typed at a prompt, piped in or
-pasted from the clipboard. It leaves one way only: into the environment of a
+pasted from the clipboard, which `remember` empties once the secret is in.
+It leaves one way only: into the environment of a
 command that `run` starts. What that command prints comes back through
 `monkeys`, which replaces the secret with `[redacted KEY]` on the way.
 
@@ -523,14 +524,17 @@ committed, and the secrets are somewhere a repository cannot reach.
 
 ### Who writes it
 
-You, or `unpack`, which writes it at the root of the checkout from a bundle;
-`remember --public` adds a value line, and `eat` fills it from a `.env`. `doctor`
+You, or `unpack`, which writes it at the root of the checkout from a bundle
+and adds the `./` lines of the files it carries; `remember` adds a key line,
+`remember --public` a value line, and `eat` fills it from a `.env`. A `./`
+line of your own is yours to write. `doctor`
 reads it whole and says what each profile still lacks.
 
 ## *.monsecrets
 
 A `.monsecrets` file is one or more profiles, their keys and their secrets,
-encrypted together so they can be handed to someone.
+with the values and the `./` files those profiles list, encrypted together so
+they can be handed to someone.
 
 `pack` writes one, `a.monsecrets` unless you name it, and `unpack` reads it.
 That is the only way a secret leaves the vault.
@@ -553,7 +557,10 @@ shape of the `.monkeys` file, namespace line and blocks, so `unpack` can write
 the file back and remember each secret under its profile. The `KEY=value` lines of the
 packed profiles follow, after a line that says `values`, and `unpack` writes
 them back as lines. A bundle without that line was written before values
-existed, and opens too.
+existed, and opens too. The files come last, after a line that says `files`,
+one per line as their contents in base64 and then their path; `unpack` writes
+each one back beside `.monkeys`. A monkeys older than files refuses such a
+bundle before it writes anything.
 
 ### Security
 
@@ -614,7 +621,7 @@ thing is in decides who can read it.
 | `remember` | a prompt | the vault, and the name into `.monkeys` |
 | `run` | the vault | one command's environment |
 | `export` | — | a lookup line for your shell |
-| `pack` · `unpack` | the vault | an encrypted file, and back |
+| `pack` · `unpack` | the vault, and the `./` files | an encrypted file, and back |
 | `forget` · `drop` | the vault | gone |
 
 Nothing moves a secret to your screen, which is why there is no `get`.
@@ -868,7 +875,7 @@ monkeys remember PORT
 > ```
 
 Turning one into the other is `forget` and then `remember`, so a secret
-becomes a committed line by accident.
+never becomes a committed line by accident.
 
 ## forget
 
@@ -1315,11 +1322,11 @@ monkeys pack --path ~/Desktop
 monkeys pack for-sam --path ~/Desktop
 ```
 
-Inside a git checkout it asks first, since a bundle a commit can reach is a
-bundle that can be published:
+When `--path` puts the bundle inside a git checkout it asks first, since a
+bundle a commit can reach is a bundle that can be published:
 
 > ```
-> a bundle into ~/code/shop/a.monsecrets, where a commit can take it. go ahead? [y/N] y
+> a bundle into ~/code/foo/a.monsecrets, where a commit can take it. go ahead? [y/N] y
 > ```
 
 > ```
@@ -1426,7 +1433,7 @@ monkeys pack --only @test DATABASE_URL @production SENTRY_DSN
 
 > ```
 > wrote /tmp/a.monsecrets: +foo @test, 2 secrets
-> wrote shared.monsecrets: +foo @test @production, 5 secrets
+> wrote /tmp/shared.monsecrets: +foo @test @production, 5 secrets
 > wrote /tmp/a.monsecrets: +foo @test, 1 secret
 > wrote /tmp/a.monsecrets: +foo @test,production, 2 secrets
 > wrote /tmp/a.monsecrets: +foo @test @production, 2 secrets
@@ -2096,7 +2103,8 @@ beside their keys.
 ### Is .monkeys a file extension?
 
 No. The whole name is `.monkeys`, the way `.env` is: nothing comes before the
-dot. A project has one, at the root of the git checkout.
+dot. A project usually has one, at the root of the git checkout; a directory
+below it can have its own, and the nearest one counts.
 
 ### Where does monkeys keep a secret?
 
@@ -2179,16 +2187,18 @@ monkeys poo --path .
 
 ### How do I give a teammate the secrets?
 
-[`monkeys pack`](#pack) writes every profile as one encrypted file and puts its
-passphrase on your clipboard. They run [`monkeys unpack`](#unpack), which asks for the
+[`monkeys pack`](#pack) writes every profile, with the ignored files it lists as
+`./` lines, a certificate say, as one encrypted file and puts its passphrase
+on your clipboard. They run [`monkeys unpack`](#unpack), which asks for the
 passphrase, puts the secrets in their own vault, writes the project's
-`.monkeys`, and deletes the file.
+`.monkeys` and those files, and deletes the bundle.
 
 ### What happens if I lose the machine?
 
-The secrets are gone with the [vault](#vault), since nothing else holds them. Remember
-them again from wherever they came from, or unpack a bundle a teammate still
-has.
+The secrets are gone with the [vault](#vault), since nothing else holds them, and so
+are the ignored files the `./` lines list unless you kept them elsewhere.
+Remember the secrets again from wherever they came from, or unpack a bundle a
+teammate still has, which brings back both.
 
 ### Does monkeys work on Windows?
 
@@ -2243,3 +2253,11 @@ that person's vault. And a project's bookkeeping collapses into one file. A `.en
 a `.env.example` that drifts from it, a `.gitignore` line keeping the two apart:
 all of it becomes one committed `.monkeys` that says what is needed and holds
 nothing.
+
+### What a clipboard keeps
+
+`remember --clipboard` empties the clipboard once the secret is in the vault,
+and `pack` puts a passphrase on it. Neither reaches a clipboard manager's
+history or a clipboard synced to another device, and whatever read the
+clipboard before `monkeys` emptied it kept what it read. If you run one of
+those, take the secret out of its history yourself.

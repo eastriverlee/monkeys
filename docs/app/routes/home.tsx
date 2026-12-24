@@ -273,7 +273,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
         <Section heading="Remember a secret once">
           <Prose>
-            Type <code>sesame</code> at the prompt. It goes into your vault, the keychain on macOS and the Secret
+            In an empty directory outside any git checkout, type <code>sesame</code> at the prompt. It goes into your vault, the keychain on macOS and the Secret
             Service on Linux, and nothing you type lands in your shell history.
           </Prose>
           <CodeSample sample={code.remember} />
@@ -295,8 +295,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Prose>Take the word away and try the door again:</Prose>
           <CodeSample sample={code.again} />
           <Prose>
-            Nothing ran at all. A missing secret stops <code>run</code> before the command starts, and the message says
-            what to do, which is what an agent passes on.
+            Nothing ran at all. A secret named on the line stops <code>run</code> before the command starts when it is
+            missing, and the message says what to do, which is what an agent passes on.
           </Prose>
         </Section>
 
@@ -328,7 +328,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <CodeSample sample={code.profilesFile} />
           <CodeSample sample={code.runProduction} />
           <Prose>
-            A secret missing in one profile stops that profile alone, and only when it is used.{' '}
+            A key the file lists but the vault lacks does not stop <code>run</code>: the command runs without it, and{' '}
+            <code>run</code> names it first.{' '}
             <code>monkeys fill @production --with @test</code> gives the second profile what the first has and it
             lacks. <code>doctor</code> reads the whole file:
           </Prose>
@@ -346,12 +347,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Prose>
             <code>pack</code> writes <code>/tmp/a.monsecrets</code>, outside the repository: every profile the file
             declares, or the ones <code>--only @test</code> names, sealed. It draws the passphrase itself and puts it
-            on your clipboard, never on your screen. Send the file however you like, and the passphrase another way.
+            on your clipboard, never on your screen. A file git leaves out, a certificate say, rides along when the
+            profile lists it as a <code>./</code> line. Send the bundle however you like, and the passphrase another way.
           </Prose>
           <CodeSample sample={code.pack} />
           <Prose>
             On the other machine, <code>unpack</code> asks for the passphrase and puts the secrets in their vault. It
-            writes <code>.monkeys</code> at the root of the checkout, then deletes the bundle. That is the only way a
+            writes <code>.monkeys</code> and those files at the root of the checkout, then deletes the bundle. That is the only way a
             secret leaves the vault.
           </Prose>
           <CodeSample sample={code.unpack} />
